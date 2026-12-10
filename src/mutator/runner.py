@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -76,6 +77,14 @@ def display_command(command: Command) -> str:
 MAX_MEMORY_MB = 2048
 
 
+def resolve_command(command: Command) -> Command:
+    """Resolve argv[0] through PATH and PATHEXT so Windows .cmd shims start."""
+
+    if isinstance(command, str):
+        return command
+    return [shutil.which(command[0]) or command[0], *command[1:]]
+
+
 class CommandRunner:
     def __init__(self, verbose: bool = False, max_memory_mb: int = MAX_MEMORY_MB):
         self.verbose = verbose
@@ -98,7 +107,7 @@ class CommandRunner:
         job = Job(self.max_memory_mb) if sys.platform == "win32" else None
         try:
             process = subprocess.Popen(
-                command,
+                resolve_command(command),
                 cwd=cwd,
                 shell=isinstance(command, str),
                 stdout=subprocess.PIPE,

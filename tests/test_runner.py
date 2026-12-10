@@ -178,3 +178,9 @@ def test_a_runaway_test_hits_the_memory_cap(tmp_path):
     hog = [sys.executable, "-c", "import time; x = bytearray(600 * 2**20); time.sleep(30)"]
     result = CommandRunner(max_memory_mb=200).run(hog, tmp_path, 60)
     assert result.code != 0 and result.seconds < 20
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="cmd shims exist only on Windows")
+def test_run_resolves_a_cmd_shim_on_windows(tmp_path):
+    result = CommandRunner().run(["npm", "--version"], tmp_path, timeout=120)
+    assert result.code == 0, result.output
